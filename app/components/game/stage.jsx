@@ -1,11 +1,12 @@
 import { Component, lazy, Suspense, useEffect, useState } from "react";
+import { useLocale } from "../locale-provider";
 const Renderer = lazy(() => import("./renderer"));
 
 function Unavailable() {
+  const { t } = useLocale();
   return (
     <div className="canvas-message" role="status">
-      The game needs WebGL to render. Enable graphics acceleration and reload
-      this page.
+      {t("stage.webgl")}
     </div>
   );
 }
@@ -19,6 +20,7 @@ class SceneBoundary extends Component {
   }
 }
 export default function Stage({ children, label, decorative = false }) {
+  const { t } = useLocale();
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     setMounted(true);
@@ -28,7 +30,7 @@ export default function Stage({ children, label, decorative = false }) {
       <SceneBoundary>
         <Suspense
           fallback={
-            <div className="canvas-message">Preparing your little world…</div>
+            <div className="canvas-message">{t("stage.preparing")}</div>
           }
         >
           {mounted && (

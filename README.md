@@ -33,7 +33,7 @@ The kitchen and delivery share an orthographic 2D renderer in `app/components/ga
 - Kitchen: WASD / arrows to walk, select the current station to work; touch buttons also move the chef.
 - Menu: spin for a recipe, then choose its required ingredients from the existing food artwork.
 - Packing: add the cooked dish first, then milk, fruit, and vegetables in the recipe ticket’s exact order. Incorrect choices leave the tray unchanged and cost points.
-- Destination: spin for a country and school before driving the final local delivery route.
+- Destination: spin through fictional Indonesian school names before driving the selected school’s local delivery route.
 - Delivery: hold W / up to accelerate, S / down to brake, A/D or left/right to steer, Space to boost. Touch controls support holding multiple buttons.
 - Input resets on blur and tab changes. Hidden tabs suspend rendering; reduced-motion preferences stop the decorative home animation.
 
@@ -41,7 +41,7 @@ Run `npm test` for driving, stage progression, scoring, and save validation regr
 
 ## Design and image assets
 
-`DESIGN.md` supplies the layout and typography reference; `app/configs/brand.js` defines the current MBG coral identity: white paper surfaces, rounded self-hosted Nunito fonts, flat 2px borders, coral progress/headlines, and blue secondary actions. Primary buttons use the reference's neutral Night Ink treatment. Marketing sections pair one illustration with text; game pages retain their playable stage and accessible controls.
+`DESIGN.md` supplies the original rounded typography reference; `app/configs/brand.js` defines the MBG coral identity. `app/styles/game-theme.css` adds the compact arcade presentation: an illustrated kitchen main menu, warm wooden counters, cream order tickets, green action buttons, and a school destination scene. Shared component foundations remain in `app/styles/app.css`. Navigation stays aligned on narrow screens; game panels stack on phones, and short desktop viewports use a smaller canvas without cropping the playable world. Ingredient selection and confirmation share the same counter.
 
 Register original image URLs in `models`, and UI/game-ready descriptors in `images` inside `app/configs/images.js`. Sprite regions use `[x, y, width, height]` pixels from the top-left of the source sheet. `ModelImage` clips them for HTML and `Sprite` maps the same regions onto WebGL geometry. `app/lib/game.js` defines playable recipes, required ingredients, packing order, and destinations. `mealImages` supplies the decorative home tray. Raw chicken is reserved for inspection; packed chicken uses the cooked meal region.
 

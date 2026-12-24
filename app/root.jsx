@@ -12,17 +12,20 @@ import "@fontsource/nunito/latin-900.css";
 import "@fontsource/nunito-sans/latin-500.css";
 import "@fontsource/nunito-sans/latin-700.css";
 import "./styles/app.css";
+import "./styles/game-theme.css";
 import GameProvider from "./components/game-provider";
+import LocaleProvider from "./components/locale-provider";
+import { useLocale } from "./components/locale-provider";
 import { brandStyles } from "./configs/brand";
 import { icons } from "./configs/images";
 
 export function meta() {
   return [
-    { title: "MBG Adventure — one very normal lunch run" },
+    { title: "MBG Adventure — petualangan makan siang" },
     {
       name: "description",
       content:
-        "One school. One hundred meals. A charmingly complicated lunch delivery adventure.",
+        "Satu sekolah. Seratus makanan. Petualangan pengantaran makan siang yang penuh kejutan.",
     },
     { name: "theme-color", content: "#ffffff" },
   ];
@@ -30,7 +33,7 @@ export function meta() {
 
 export function Layout({ children }) {
   return (
-    <html lang="en" style={brandStyles}>
+    <html lang="id" style={brandStyles}>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -39,7 +42,7 @@ export function Layout({ children }) {
         <Links />
       </head>
       <body>
-        {children}
+        <LocaleProvider>{children}</LocaleProvider>
         <ScrollRestoration />
         <Scripts />
       </body>
@@ -56,18 +59,15 @@ export default function App() {
 }
 
 export function ErrorBoundary({ error }) {
+  const { t } = useLocale();
   const notFound = isRouteErrorResponse(error) && error.status === 404;
   return (
     <main className="app-shell">
       <section className="results-hero">
-        <h1>{notFound ? "Off the route." : "A little detour."}</h1>
-        <p>
-          {notFound
-            ? "This page could not be found."
-            : "Something went wrong. Please try again."}
-        </p>
+        <h1>{notFound ? t("error.notFound") : t("error.generic")}</h1>
+        <p>{notFound ? t("error.notFoundBody") : t("error.genericBody")}</p>
         <Link className="button button-dark" to="/">
-          Back to base
+          {t("error.back")}
         </Link>
       </section>
     </main>

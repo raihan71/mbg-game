@@ -1,9 +1,11 @@
 import { ChevronDown, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useGame } from "./game-provider";
+import { useLocale } from "./locale-provider";
 
 export default function SoundSettings() {
   const { muted, toggleSound, volume, changeVolume } = useGame();
+  const { t } = useLocale();
   const [open, setOpen] = useState(false);
   const container = useRef(null);
   const trigger = useRef(null);
@@ -47,7 +49,7 @@ export default function SoundSettings() {
         ) : (
           <Volume2 aria-hidden="true" />
         )}
-        Sound{" "}
+        {t("sound.label")}{" "}
         <ChevronDown
           className={open ? "sound-chevron open" : "sound-chevron"}
           aria-hidden="true"
@@ -58,12 +60,14 @@ export default function SoundSettings() {
           className="sound-dropdown"
           id={id}
           role="group"
-          aria-label="Sound settings"
+          aria-label={t("sound.settings")}
         >
           <div className="sound-volume-label">
-            <label htmlFor={`${id}-volume`}>Volume</label>
+            <label htmlFor={`${id}-volume`}>{t("sound.volume")}</label>
             <output htmlFor={`${id}-volume`}>
-              {muted ? "Muted" : `${volume}%`}
+              {muted
+                ? t("sound.muted")
+                : t("sound.volumeValue", { value: volume })}
             </output>
           </div>
           <input
@@ -73,7 +77,11 @@ export default function SoundSettings() {
             max="100"
             step="1"
             value={volume}
-            aria-valuetext={`${volume} percent${muted ? ", muted" : ""}`}
+            aria-valuetext={
+              muted
+                ? t("sound.volumeMuted", { value: volume })
+                : t("sound.volumeValue", { value: volume })
+            }
             onChange={(event) => changeVolume(event.target.valueAsNumber)}
           />
           <button
@@ -86,7 +94,7 @@ export default function SoundSettings() {
             ) : (
               <Volume2 aria-hidden="true" />
             )}
-            {muted ? "Unmute sound" : "Mute sound"}
+            {muted ? t("sound.unmute") : t("sound.mute")}
           </button>
         </div>
       )}

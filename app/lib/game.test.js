@@ -51,8 +51,8 @@ test("drive snapshots are independent, completion awards once, next day retains 
   let s = cooked();
   for (const id of packingOrder(s.run)) s = reduce(s, { type: "PACK", id });
   s = reduce(s, { type: "DELIVERY" });
-  s = reduce(s, { type: "COUNTRY", id: "jp" });
-  assert.equal(reduce(s, { type: "COUNTRY", id: "gb" }), s);
+  s = reduce(s, { type: "COUNTRY", id: "id-bandung" });
+  assert.equal(reduce(s, { type: "COUNTRY", id: "id-medan" }), s);
   const drive = createDrive();
   drive.distance = 1;
   s = reduce(s, { type: "DRIVE", drive });
@@ -102,4 +102,22 @@ test("cancel clears active progress, persists, and restarts the same day", () =>
   }
   const completed = { ...s, run: { ...s.run, phase: "results" } };
   assert.equal(reduce(completed, { type: "CANCEL" }), completed);
+});
+
+test("legacy foreign destinations migrate without losing delivery progress", () => {
+  let state = cooked();
+  for (const id of packingOrder(state.run))
+    state = reduce(state, { type: "PACK", id });
+  state = reduce(state, { type: "DELIVERY" });
+  for (const id of ["jp", "my", "gb"]) {
+    assert.equal(reduce(state, { type: "COUNTRY", id }), state);
+    const saved = {
+      ...state,
+      run: { ...state.run, countryId: id, drive: createDrive() },
+    };
+    const restored = parseGame(JSON.stringify(saved));
+    assert.equal(restored.run.countryId, "id");
+    assert.deepEqual(restored.run.drive, saved.run.drive);
+    assert.equal(restored.day, saved.day);
+  }
 });

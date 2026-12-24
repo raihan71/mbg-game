@@ -1,13 +1,12 @@
 import { Sparkles } from "lucide-react";
 import ModelImage from "./model-image";
 import { images } from "../configs/images";
+import { useLocale } from "./locale-provider";
 export default function Art() {
+  const { t } = useLocale();
   return (
-    <div
-      className="hero-illustration"
-      aria-label="Your chef and today's fresh ingredients"
-    >
-      <span className="chef-speech">Ready, chef?</span>
+    <div className="hero-illustration" aria-label={t("home.aria")}>
+      <span className="chef-speech">{t("kitchen.titles.4")}</span>
       <ModelImage asset={images.chefIdle} className="hero-chef" />
       <ModelImage
         asset={images.vegetable}
