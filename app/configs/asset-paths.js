@@ -36,4 +36,4 @@ export const imagePaths = {
   34: "/models/vehicle_sprites_cropped/22_dump_truck.png",
   35: "/models/vehicle_sprites_cropped/23_white_box_truck.png",
 };
-export const imageUrl = (id) => `/api/assets/images/${id}`;
+export const imageUrl = (id) => imagePaths[id];

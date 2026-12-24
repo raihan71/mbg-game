@@ -11,4 +11,4 @@ export const soundFiles = {
   start: "mixkit-bubbly-achievement-tone-3193.wav",
   bump: "mixkit-car-horn-718.wav",
 };
-export const soundUrl = (id) => `/api/assets/audio/${id}`;
+export const soundUrl = (id) => `/sounds/${soundFiles[id]}`;
