@@ -27,7 +27,7 @@ for (const file of files) {
 const version = hash.digest("hex").slice(0, 16);
 const urls = [
   "/api/assets/sounds",
-  "/api/assets/motions/delivery",
+  "/motions/particle-export.json",
   ...Object.keys(soundFiles).map(soundUrl),
   ...Object.keys(imagePaths).map(imageUrl),
   "/",
