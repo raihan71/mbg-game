@@ -12,17 +12,20 @@ import { useNavigate } from "react-router";
 import Shell from "../components/shell";
 import Button from "../elements/button";
 import Stage from "../components/game/stage";
+import Schoolhouse from "../components/game/schoolhouse";
 const DeliveryScene = lazy(() => import("../components/game/delivery-scene"));
 import { useGameInput, holdKey } from "../components/game/input";
 import { useGame } from "../components/game-provider";
 import Roulette from "../components/game/roulette";
-import { countries, countryFor } from "../lib/game";
+import { schools, countryFor } from "../lib/game";
 import { sound, stopSound } from "../lib/audio";
 import { createDrive } from "../lib/driving";
+import { useLocale } from "../components/locale-provider";
 export default function Delivery() {
   const go = useNavigate();
   const keys = useGameInput();
   const { game, dispatch } = useGame();
+  const { t } = useLocale();
   const run = game.run;
   const country = countryFor(run);
   const simulation = useRef(null);
@@ -78,23 +81,20 @@ export default function Delivery() {
   }, [country, paused, hud.speed >= 1, hud.event, hud.done]);
   if (!country)
     return (
-      <Shell phase="DESTINATION ROULETTE" step={4}>
+      <Shell phase={t("delivery.phaseRoulette")} step={4}>
         <section className="mission-layout">
           <div className="mission-copy">
-            <span className="eyebrow">LUNCH IS READY TO TRAVEL</span>
+            <span className="eyebrow">{t("delivery.eyebrowRoulette")}</span>
             <h1>
-              Where to,
+              {t("delivery.title")}
               <br />
-              <em>little van?</em>
+              <em>{t("delivery.titleAccent")}</em>
             </h1>
-            <p>
-              Spin to choose a country. Your van will make the final school run
-              in the selected city.
-            </p>
+            <p>{t("delivery.descriptionRoulette")}</p>
           </div>
           <Roulette
-            items={countries}
-            title="SCHOOL DELIVERY ROULETTE"
+            items={schools}
+            title={t("roulette.schoolTitle")}
             onPick={(item) => {
               dispatch({ type: "COUNTRY", id: item.id });
               sound("start");
@@ -105,16 +105,16 @@ export default function Delivery() {
     );
   const remaining = Math.max(0, 100 - Math.floor(hud.elapsed));
   return (
-    <Shell phase="DELIVERY · SCHOOL RUN" step={4}>
+    <Shell phase={t("delivery.phaseRun")} step={4}>
       <div className="game-heading">
         <div>
-          <span className="eyebrow">03 / 03 · THE SCHOOL RUN</span>
+          <span className="eyebrow">{t("delivery.eyebrowRun")}</span>
           <h1>
-            Precious cargo. <em>Little van.</em>
+            {t("delivery.runTitle")} <em>{t("delivery.runTitleAccent")}</em>
           </h1>
         </div>
         <div className="hud-chip">
-          <span>DELIVERY WINDOW</span>
+          <span>{t("delivery.window")}</span>
           <b>
             {Math.floor(remaining / 60)}:
             {String(remaining % 60).padStart(2, "0")}
@@ -135,7 +135,7 @@ export default function Delivery() {
                 dispatch({ type: "DRIVE", drive: simulation.current });
               }}
             >
-              {paused ? "Resume" : "Pause"}{" "}
+              {paused ? t("delivery.resume") : t("delivery.pause")}{" "}
               {paused ? (
                 <Play aria-hidden="true" />
               ) : (
@@ -143,7 +143,7 @@ export default function Delivery() {
               )}
             </button>
           </div>
-          <Stage label="Top-down driving game. Avoid traffic while delivering meals to school.">
+          <Stage label={t("delivery.sceneLabel")}>
             <DeliveryScene
               simulation={simulation}
               keys={keys}
@@ -153,14 +153,14 @@ export default function Delivery() {
           </Stage>
           <div className="race-overlay">
             <div>
-              <small>SPEED</small>
+              <small>{t("delivery.speed")}</small>
               <b>
                 {Math.round(hud.speed)}
                 <small> KM/H</small>
               </b>
             </div>
             <div>
-              <small>TO SCHOOL</small>
+              <small>{t("delivery.toSchool")}</small>
               <b>
                 {hud.distance.toFixed(2)}
                 <small> KM</small>
@@ -170,13 +170,15 @@ export default function Delivery() {
           {(hud.event || paused) && (
             <div className="game-modal">
               <span className="eyebrow">
-                {hud.event ? "A LITTLE DETOUR" : "TAKE A BREATHER"}
+                {hud.event
+                  ? t("delivery.detourEyebrow")
+                  : t("delivery.breatherEyebrow")}
               </span>
-              <h2>{hud.event ? "Tree in the road." : "Shift paused."}</h2>
+              <h2>{hud.event ? t("delivery.tree") : t("delivery.paused")}</h2>
               <p>
                 {hud.event
-                  ? "The side street is clear. Take the detour and keep those lunches moving."
-                  : "Your lunches can wait a moment."}
+                  ? t("delivery.detourDescription")
+                  : t("delivery.pausedDescription")}
               </p>
               <Button
                 variant="dark"
@@ -191,18 +193,18 @@ export default function Delivery() {
                   setPaused(false);
                 }}
               >
-                {hud.event ? "Take detour · +5 sec" : "Back to the road"}{" "}
+                {hud.event ? t("delivery.takeDetour") : t("delivery.backRoad")}{" "}
                 <ArrowRight aria-hidden="true" />
               </Button>
             </div>
           )}
           <div className="driving-buttons">
             {[
-              ["a", "left", ArrowLeft, "Steer left"],
-              ["w", "up", ArrowUp, "Accelerate"],
-              ["s", "down", ArrowDown, "Brake"],
-              ["d", "right", ArrowRight, "Steer right"],
-              [" ", "boost", Zap, "Boost"],
+              ["a", "left", ArrowLeft, t("delivery.steerLeft")],
+              ["w", "up", ArrowUp, t("delivery.accelerate")],
+              ["s", "down", ArrowDown, t("delivery.brake")],
+              ["d", "right", ArrowRight, t("delivery.steerRight")],
+              [" ", "boost", Zap, t("delivery.boost")],
             ].map(([key, label, Icon, title]) => (
               <button key={key} aria-label={title} {...holdKey(keys, key)}>
                 <Icon aria-hidden="true" />
@@ -210,23 +212,19 @@ export default function Delivery() {
               </button>
             ))}
           </div>
-          <div className="scene-bottomline">
-            WASD / ARROWS · SPACE TO BOOST · HOLD BUTTONS ON TOUCH
-          </div>
+          <div className="scene-bottomline">{t("delivery.controls")}</div>
         </div>
         <aside className="task-card modern-task">
-          <span className="eyebrow">NEXT STOP</span>
+          <span className="eyebrow">{t("delivery.nextStop")}</span>
+          <Schoolhouse name={country.school} />
           <h2>{country.school}</h2>
           <p>
             {country.flag} {country.city}, {country.name}
           </p>
-          <p>
-            One hundred lunches, one school waiting. Steer around traffic and
-            use your boost on the open stretches.
-          </p>
+          <p>{t("delivery.descriptionRun")}</p>
           <div className="delivery-metrics">
             <div>
-              <span>ROUTE COMPLETE</span>
+              <span>{t("delivery.routeComplete")}</span>
               <b>{Math.round(((2.8 - hud.distance) / 2.8) * 100)}%</b>
             </div>
             <div className="mini-progress">
@@ -235,31 +233,29 @@ export default function Delivery() {
               />
             </div>
             <div>
-              <span>BOOST RESERVE</span>
+              <span>{t("delivery.boostReserve")}</span>
               <b>{Math.round(hud.nitro)}%</b>
             </div>
             <div className="mini-progress boost-progress">
               <span style={{ width: `${hud.nitro}%` }} />
             </div>
             <div>
-              <span>TRAFFIC BUMPS</span>
+              <span>{t("delivery.trafficBumps")}</span>
               <b>{hud.hits}</b>
             </div>
           </div>
           <p className="game-notice" role="status">
             {hud.event
-              ? "Route blocked. Choose the detour to continue."
+              ? t("delivery.noticeBlocked")
               : hud.cooldown > 0
-                ? "Bump! You lost speed. Keep an eye on traffic."
+                ? t("delivery.noticeBump")
                 : hud.boost
-                  ? "Boost engaged. Keep your lane clear."
+                  ? t("delivery.noticeBoost")
                   : hud.speed < 1
-                    ? "Hold ↑ or W to start your delivery."
-                    : "Looking good. Keep those meals moving."}
+                    ? t("delivery.noticeStart")
+                    : t("delivery.noticeGood")}
           </p>
-          <div className="task-foot">
-            ARRIVAL HAPPENS AT THE END OF THE ROUTE.
-          </div>
+          <div className="task-foot">{t("delivery.foot")}</div>
         </aside>
       </section>
     </Shell>

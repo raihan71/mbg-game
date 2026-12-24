@@ -1,13 +1,24 @@
-import { CircleHelp, X } from "lucide-react";
+import {
+  ChefHat,
+  CircleHelp,
+  House,
+  School,
+  Truck,
+  Utensils,
+  X,
+} from "lucide-react";
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, NavLink } from "react-router";
 import SoundSettings from "./sound-settings";
 import { useGame } from "./game-provider";
+import { useLocale } from "./locale-provider";
+import LanguageSwitcher from "./language-switcher";
 export default function Shell({ children, phase, step }) {
   const { game, saveStatus, offline } = useGame();
+  const { t } = useLocale();
   const [help, setHelp] = useState(false);
   return (
-    <main className="app-shell">
+    <main className={`app-shell ${phase ? "play-shell" : "home-shell"}`}>
       <header className="topbar">
         <Link className="brand" to="/">
           <span className="brand-mark">m</span>
@@ -15,10 +26,14 @@ export default function Shell({ children, phase, step }) {
             mbg<span className="brand-light">adventure</span>
           </span>
         </Link>
-        <div className="top-meta">
+        <nav className="top-meta" aria-label={t("nav.home")}>
           <span className="day-pill">
-            DAY {String(game.day || 1).padStart(2, "0")}
+            {t("nav.day", { day: String(game.day || 1).padStart(2, "0") })}
           </span>
+          <NavLink to="/" className="help-button" end>
+            <House aria-hidden="true" /> {t("nav.home")}
+          </NavLink>
+          <LanguageSwitcher />
           <SoundSettings />
           <button
             className="help-button"
@@ -26,28 +41,22 @@ export default function Shell({ children, phase, step }) {
             aria-expanded={help}
             aria-controls="field-guide"
           >
-            How to play <CircleHelp aria-hidden="true" />
+            <CircleHelp aria-hidden="true" /> {t("nav.howToPlay")}
           </button>
-        </div>
+        </nav>
       </header>
       {help && (
         <section className="help-panel" id="field-guide">
           <button
             className="close-help"
-            aria-label="Close help"
+            aria-label={t("nav.closeHelp")}
             onClick={() => setHelp(false)}
           >
             <X aria-hidden="true" />
           </button>
-          <span className="eyebrow">YOUR LITTLE FIELD GUIDE</span>
-          <h2>You’ve got this, chef.</h2>
-          <p>
-            Spin a menu, pick its pictured ingredients, and finish each cooking
-            station. Pack the cooked dish and extras in the exact order on your
-            ticket. Spin a country to begin delivery. Then hold W or ↑ to drive,
-            A/D or ←/→ to steer, and Space to boost. On your phone, use the
-            buttons below the game.
-          </p>
+          <span className="eyebrow">{t("help.eyebrow")}</span>
+          <h2>{t("help.title")}</h2>
+          <p>{t("help.body")}</p>
         </section>
       )}
       {phase && (
@@ -55,7 +64,7 @@ export default function Shell({ children, phase, step }) {
           <div
             className="progress-line"
             role="progressbar"
-            aria-label="Adventure progress"
+            aria-label={t("nav.progress")}
             aria-valuemin={0}
             aria-valuemax={5}
             aria-valuenow={step}
@@ -64,28 +73,48 @@ export default function Shell({ children, phase, step }) {
           </div>
           <div className="progress-label">
             <span>{phase}</span>
-            <span>STEP {step} OF 5</span>
+            <span>{t("nav.step", { step })}</span>
           </div>
+          <ol className="quest-steps" aria-label={t("nav.stages")}>
+            {[
+              [ChefHat, t("nav.menu")],
+              [ChefHat, t("nav.cook")],
+              [Utensils, t("nav.pack")],
+              [Truck, t("nav.drive")],
+              [School, t("nav.school")],
+            ].map(([Icon, label], i) => (
+              <li
+                key={label}
+                className={
+                  step === i + 1 ? "current" : step > i + 1 ? "done" : ""
+                }
+                aria-current={step === i + 1 ? "step" : undefined}
+              >
+                <Icon aria-hidden="true" />
+                <span>{label}</span>
+              </li>
+            ))}
+          </ol>
         </div>
       )}
+      {children}
       <div className="save-strip">
         <span>{saveStatus}</span>
         <span>{offline}</span>
       </div>
-      {children}
       <footer className="footer">
         <div>
           <Link to="/" className="footer-brand">
-            A little lunch.
-            <br />A lot of good.
+            {t("footer.tagline")}
           </Link>
-          <p>Made with care, and one very determined chef.</p>
+          <p>{t("footer.note")}</p>
         </div>
-        <nav aria-label="Footer">
-          <Link to="/">Back to base</Link>
-          <Link to="/mission">Start an adventure</Link>
+        <nav aria-label={t("footer.back")}>
+          <Link to="/">{t("footer.back")}</Link>
+          <Link to="/mission">{t("footer.start")}</Link>
           <span>
-            MBG ADVENTURE · DAY {String(game.day || 1).padStart(2, "0")}
+            MBG ADVENTURE ·{" "}
+            {t("nav.day", { day: String(game.day || 1).padStart(2, "0") })}
           </span>
         </nav>
       </footer>

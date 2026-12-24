@@ -13,14 +13,16 @@ import {
   setAudioVolume,
   unlockAudio,
 } from "../lib/audio";
+import { useLocale } from "./locale-provider";
 const GameContext = createContext(null);
 export const useGame = () => useContext(GameContext);
 export default function GameProvider({ children }) {
+  const { t } = useLocale();
   const [game, setGame] = useState(initialGame);
   const current = useRef(game);
   const [ready, setReady] = useState(false);
-  const [saveStatus, setSaveStatus] = useState("Loading progress…");
-  const [offline, setOffline] = useState("Preparing offline play…");
+  const [saveStatusKey, setSaveStatusKey] = useState("loading");
+  const [offlineKey, setOfflineKey] = useState("preparing");
   const [muted, setMuted] = useState(false);
   const [volume, setVolume] = useState(55);
   const location = useLocation();
@@ -49,13 +51,9 @@ export default function GameProvider({ children }) {
           setAudioVolume(level / 100);
         }
       }
-      setSaveStatus(
-        raw && !saved
-          ? "Old save could not be loaded. Start a new adventure."
-          : "Progress saved on this device",
-      );
+      setSaveStatusKey(raw && !saved ? "oldSave" : "saved");
     } catch {
-      setSaveStatus("Storage unavailable · progress lasts for this visit");
+      setSaveStatusKey("storageUnavailable");
     }
     void loadSounds();
     setReady(true);
@@ -69,29 +67,23 @@ export default function GameProvider({ children }) {
   }, []);
   useEffect(() => {
     if (!import.meta.env.PROD) {
-      setOffline("Offline download available in production build");
+      setOfflineKey("production");
       return;
     }
     if (!("serviceWorker" in navigator)) {
-      setOffline("Offline play unavailable in this browser");
+      setOfflineKey("unavailable");
       return;
     }
     let live = true;
     const update = () => {
-      if (live)
-        setOffline(
-          navigator.onLine ? "Ready to play offline" : "Playing offline",
-        );
+      if (live) setOfflineKey(navigator.onLine ? "ready" : "playing");
     };
     navigator.serviceWorker
       .register("/sw.js")
       .then(async (registration) => {
         const worker = registration.installing;
         worker?.addEventListener("statechange", () => {
-          if (worker.state === "redundant" && live)
-            setOffline(
-              "Offline download failed · reconnect and reload to retry",
-            );
+          if (worker.state === "redundant" && live) setOfflineKey("failed");
         });
         await navigator.serviceWorker.ready;
         update();
@@ -99,8 +91,7 @@ export default function GameProvider({ children }) {
         window.addEventListener("offline", update);
       })
       .catch(() => {
-        if (live)
-          setOffline("Offline download failed · reconnect and reload to retry");
+        if (live) setOfflineKey("failed");
       });
     return () => {
       live = false;
@@ -116,9 +107,9 @@ export default function GameProvider({ children }) {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify(next));
       localStorage.setItem("mbg-best", String(next.best));
-      setSaveStatus("Progress saved on this device");
+      setSaveStatusKey("saved");
     } catch {
-      setSaveStatus("Storage full or unavailable · keep this tab open");
+      setSaveStatusKey("storageFull");
     }
   }
   function toggleSound() {
@@ -153,8 +144,10 @@ export default function GameProvider({ children }) {
         game,
         dispatch,
         ready,
-        saveStatus,
-        offline,
+        saveStatus: t(`status.${saveStatusKey}`),
+        offline: t(
+          `status.offline${offlineKey[0].toUpperCase()}${offlineKey.slice(1)}`,
+        ),
         muted,
         toggleSound,
         volume,
@@ -163,7 +156,7 @@ export default function GameProvider({ children }) {
     >
       {guarded && !ready ? (
         <main className="app-shell">
-          <p role="status">Loading your adventure…</p>
+          <p role="status">{t("status.loading")}</p>
         </main>
       ) : wrongPhase ? (
         <Navigate replace to={runPath(game.run)} />

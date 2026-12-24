@@ -39,45 +39,24 @@ export const menus = [
     extras: ["fruit", "milk", "vegetable"],
   },
 ];
-export const countries = [
-  {
-    id: "id",
-    name: "Indonesia",
-    flag: "🇮🇩",
-    school: "SD Merdeka",
-    city: "Jakarta",
-    color: "#c65246",
-  },
-  {
-    id: "jp",
-    name: "Japan",
-    flag: "🇯🇵",
-    school: "Sakura Primary",
-    city: "Kyoto",
-    color: "#31466a",
-  },
-  {
-    id: "my",
-    name: "Malaysia",
-    flag: "🇲🇾",
-    school: "Sekolah Ceria",
-    city: "Kuala Lumpur",
-    color: "#324e83",
-  },
-  {
-    id: "gb",
-    name: "United Kingdom",
-    flag: "🇬🇧",
-    school: "Oakwood Primary",
-    city: "London",
-    color: "#46765f",
-  },
-];
+// Fictional Indonesian school destinations.
+export const schools = [
+  { id: "id", school: "SD Merdeka", city: "Jakarta" },
+  { id: "id-bandung", school: "SD Harapan Bangsa", city: "Bandung" },
+  { id: "id-yogyakarta", school: "SD Tunas Pelita", city: "Yogyakarta" },
+  { id: "id-surabaya", school: "SD Bintang Nusantara", city: "Surabaya" },
+  { id: "id-medan", school: "SD Cahaya Ilmu", city: "Medan" },
+  { id: "id-makassar", school: "SD Citra Cendekia", city: "Makassar" },
+].map((school) => ({
+  ...school,
+  name: "Indonesia",
+  flag: "🇮🇩",
+  color: "#c65246",
+}));
 export const SAVE_KEY = "mbg-adventure-v1";
 export const initialGame = () => ({ version: 1, day: 0, best: 0, run: null });
 export const menuFor = (run) => menus.find((m) => m.id === run?.menuId);
-export const countryFor = (run) =>
-  countries.find((c) => c.id === run?.countryId);
+export const countryFor = (run) => schools.find((c) => c.id === run?.countryId);
 export const packingOrder = (run) => ["dish", ...(menuFor(run)?.extras ?? [])];
 export function runPath(run) {
   if (!run) return "/mission";
@@ -160,7 +139,7 @@ export function gameReducer(state, action) {
       if (
         run.phase !== "delivery" ||
         run.countryId ||
-        !countries.some((c) => c.id === action.id)
+        !schools.some((c) => c.id === action.id)
       )
         return state;
       next.countryId = action.id;
@@ -200,6 +179,8 @@ export function parseGame(raw) {
     )
       return null;
     if (!r) return { ...state, run: null };
+    // Relocate legacy overseas saves while preserving progress and scores.
+    if (["jp", "my", "gb"].includes(r.countryId)) r.countryId = "id";
     const m = menuFor(r);
     if (
       !m ||

@@ -7,6 +7,7 @@ import ModelImage from "../components/model-image";
 import { useGame } from "../components/game-provider";
 import { foods, menuFor, packingOrder } from "../lib/game";
 import { sound } from "../lib/audio";
+import { useLocale } from "../components/locale-provider";
 export default function Packing() {
   const go = useNavigate();
   const { game, dispatch } = useGame();
@@ -15,9 +16,12 @@ export default function Packing() {
   const order = packingOrder(run);
   const count = run.packed.length;
   const catalog = { ...foods, dish: { name: menu.name, image: menu.image } };
-  const [notice, setNotice] = useState(
-    "Start with the cooked dish, then add the extras in ticket order.",
-  );
+  const { t, foodLabel, menuLabel } = useLocale();
+  const itemLabel = (id) =>
+    id === "dish"
+      ? menuLabel(menu.id, menu.name)
+      : foodLabel(id, catalog[id].name);
+  const [notice, setNotice] = useState(t("packing.description"));
   function add(id) {
     if (count === order.length) return;
     const correct = order[count] === id;
@@ -25,23 +29,27 @@ export default function Packing() {
     sound(correct ? "pack" : "error");
     setNotice(
       correct
-        ? `${catalog[id].name} packed! ${count === 3 ? "Your lunch is complete." : "Check the next item on your ticket."}`
-        : `Not yet! Add ${catalog[order[count]].name} next. Your tray is unchanged.`,
+        ? t("packing.packed", {
+            item: itemLabel(id),
+            status:
+              count === 3
+                ? t("packing.lunchComplete")
+                : t("packing.nextStatus"),
+          })
+        : t("packing.notYet", { item: itemLabel(order[count]) }),
     );
   }
   return (
-    <Shell phase="PACKING · FOLLOW THE TICKET" step={3}>
+    <Shell phase={t("packing.phase")} step={3}>
       <div className="game-heading">
         <div>
-          <span className="eyebrow">02 / 03 · THE PACKING LINE</span>
+          <span className="eyebrow">{t("packing.eyebrow")}</span>
           <h1>
-            A little order.
-            <br />
-            <em>A complete lunch.</em>
+            {t("packing.title")} <em>{t("packing.titleAccent")}</em>
           </h1>
         </div>
         <div className="hud-chip">
-          <span>PORTIONS PACKED</span>
+          <span>{t("packing.portions")}</span>
           <b>
             {count}
             <small> / {order.length}</small>
@@ -51,36 +59,49 @@ export default function Packing() {
       <section className="modern-game-layout">
         <div className="scene-card packing-board">
           <div className="scene-topline">
-            <span>YOUR LUNCH TRAY</span>
-            <b>{menu.name}</b>
+            <span>{t("packing.tray")}</span>
+            <b>{menuLabel(menu.id, menu.name)}</b>
           </div>
           <p className="packing-next" role="status">
             {count < order.length
-              ? `Next: ${catalog[order[count]].name} · step ${count + 1} of ${order.length}`
-              : "Complete! Seal your lunch box."}
+              ? t("packing.next", {
+                  item: itemLabel(order[count]),
+                  step: count + 1,
+                  total: order.length,
+                })
+              : t("packing.complete")}
           </p>
-          <div className="lunch-tray" aria-label="Packed meal">
+          <div className="lunch-tray" aria-label={t("packing.mealLabel")}>
             {order.map((id, i) => (
               <div
-                className={`tray-slot ${i < count ? "filled" : ""}`}
+                className={`tray-slot ${i < count ? "filled" : i === count ? "next-slot" : ""}`}
                 key={id}
               >
                 {i < count ? (
                   <>
                     <ModelImage asset={catalog[id].image} decorative />
                     <b>
-                      {id === "dish" ? `Cooked ${menu.name}` : catalog[id].name}
+                      {id === "dish"
+                        ? t("packing.cooked", {
+                            menu: menuLabel(menu.id, menu.name),
+                          })
+                        : itemLabel(id)}
                     </b>
                   </>
                 ) : (
                   <>
                     <span>{i + 1}</span>
-                    <small>{i === count ? "Next portion" : "Waiting"}</small>
+                    <small>
+                      {i === count
+                        ? t("packing.nextPortion")
+                        : t("packing.waiting")}
+                    </small>
                   </>
                 )}
               </div>
             ))}
           </div>
+          <div className="serving-label">{t("packing.counter")}</div>
           <div className="ingredient-grid packing-choices">
             {["milk", "fruit", "dish", "vegetable"].map((id) => (
               <button
@@ -90,7 +111,11 @@ export default function Packing() {
               >
                 <ModelImage asset={catalog[id].image} decorative />
                 <span>
-                  {id === "dish" ? `Cooked ${menu.name}` : catalog[id].name}{" "}
+                  {id === "dish"
+                    ? t("packing.cooked", {
+                        menu: menuLabel(menu.id, menu.name),
+                      })
+                    : itemLabel(id)}{" "}
                   {run.packed.includes(id) ? (
                     <Check aria-hidden="true" />
                   ) : (
@@ -102,12 +127,9 @@ export default function Packing() {
           </div>
         </div>
         <aside className="task-card">
-          <span className="eyebrow">ROULETTE’S PACKING INSTRUCTIONS</span>
-          <h2>Follow this order.</h2>
-          <p>
-            First the cooked dish, then the extras. Each recipe has its own
-            order. Pack one complete meal kit for the school.
-          </p>
+          <span className="eyebrow">{t("packing.ticket")}</span>
+          <h2>{t("packing.ready")}</h2>
+          <p>{t("packing.description")}</p>
           <ol className="packing-ticket">
             {order.map((id, i) => (
               <li
@@ -117,9 +139,13 @@ export default function Packing() {
                 }
               >
                 <span>{i < count ? <Check aria-hidden="true" /> : i + 1}</span>
-                <b>{catalog[id].name}</b>
+                <b>{itemLabel(id)}</b>
                 <small>
-                  {i === count ? "NEXT" : i < count ? "PACKED" : ""}
+                  {i === count
+                    ? t("packing.nextLabel")
+                    : i < count
+                      ? t("packing.packedLabel")
+                      : ""}
                 </small>
               </li>
             ))}
@@ -135,7 +161,7 @@ export default function Packing() {
               go("/delivery");
             }}
           >
-            Seal the box & choose destination <ArrowRight aria-hidden="true" />
+            {t("packing.seal")} <ArrowRight aria-hidden="true" />
           </Button>
         </aside>
       </section>

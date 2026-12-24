@@ -19,11 +19,13 @@ import ModelImage from "../components/model-image";
 import { stations } from "../lib/kitchen";
 const KitchenScene = lazy(() => import("../components/game/kitchen-scene"));
 import { useGameInput, holdKey } from "../components/game/input";
+import { useLocale } from "../components/locale-provider";
 
 export default function Kitchen() {
   const go = useNavigate();
   const keys = useGameInput();
   const { game, dispatch } = useGame();
+  const { t, foodLabel, menuLabel, stationLabel } = useLocale();
   const run = game.run;
   const menu = menuFor(run);
   const stage = run.stage;
@@ -32,9 +34,7 @@ export default function Kitchen() {
   const [busy, setBusy] = useState(false);
   const [atCrate, setAtCrate] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [notice, setNotice] = useState(
-    "Your shift starts here. Walk to the ingredient crate.",
-  );
+  const [notice, setNotice] = useState(t("kitchen.startNotice"));
   const lock = useRef(false);
   useEffect(() => {
     if (!busy || stage === 0 || progress <= 0) return;
@@ -55,7 +55,14 @@ export default function Kitchen() {
     setBusy(true);
     setProgress(0);
     setCommand({ id: stations[index].id });
-    setNotice(`On your way to ${stations[index].label.toLowerCase()}.`);
+    setNotice(
+      t("kitchen.onWay", {
+        station: stationLabel(
+          stations[index].id,
+          stations[index].label,
+        ).toLowerCase(),
+      }),
+    );
   }
   function chooseIngredient(id) {
     if (run.selected.includes(id)) return;
@@ -64,46 +71,44 @@ export default function Kitchen() {
     sound(correct ? "select" : "error");
     setNotice(
       correct
-        ? `${foods[id].name} added. Keep following the recipe.`
-        : `${foods[id].name} is not in this recipe. Try another ingredient.`,
+        ? t("kitchen.ingredientAdded", {
+            food: foodLabel(id, foods[id].name),
+          })
+        : t("kitchen.ingredientWrong", {
+            food: foodLabel(id, foods[id].name),
+          }),
     );
   }
   function inspect() {
     dispatch({ type: "STATION", stage: 0 });
     setAtCrate(false);
     sound("success");
-    setNotice("Ingredients checked. Time to chop your fresh batch.");
+    setNotice(t("kitchen.checked"));
   }
-  const titles = [
-    "Check before you chop.",
-    "A little prep goes far.",
-    "Let it simmer.",
-    "Order up, chef.",
-    "Ready for the road.",
-  ];
+  const titles = [0, 1, 2, 3, 4].map((index) => t(`kitchen.titles.${index}`));
   return (
-    <Shell phase="KITCHEN · MORNING SHIFT" step={2}>
+    <Shell phase={t("kitchen.phase")} step={2}>
       <div className="game-heading">
         <div>
-          <span className="eyebrow">01 / 03 · THE KITCHEN</span>
+          <span className="eyebrow">{t("kitchen.eyebrow")}</span>
           <h1>
-            Small kitchen. <em>Big lunch.</em>
+            {t("kitchen.title")} <em>{t("kitchen.titleAccent")}</em>
           </h1>
         </div>
         <div className="hud-chip">
-          <span>RECIPE ACCURACY</span>
+          <span>{t("kitchen.accuracy")}</span>
           <b>{safety}%</b>
         </div>
       </div>
       <section className="modern-game-layout">
-        <div className="scene-card">
+        <div className="scene-card kitchen-board">
           <div className="scene-topline">
             <span>
-              <i className="live-dot" /> MORNING SHIFT
+              <i className="live-dot" /> {t("kitchen.morning")}
             </span>
-            <b>100 MEALS · {stage}/4 TASKS</b>
+            <b>{t("kitchen.mealsTasks", { stage })}</b>
           </div>
-          <Stage label="Top-down kitchen with four workstations and a moving chef">
+          <Stage label={t("kitchen.sceneLabel")}>
             <KitchenScene
               ingredientAsset={foods[menu.ingredients[0]].image}
               dishAsset={menu.image}
@@ -118,12 +123,15 @@ export default function Kitchen() {
                   setAtCrate(true);
                   setBusy(false);
                   lock.current = false;
-                  setNotice(
-                    "Choose the pictured ingredients listed on your recipe ticket.",
-                  );
+                  setNotice(t("kitchen.atCrate"));
                 } else
                   setNotice(
-                    `${stations.find((s) => s.id === id).label} in progress…`,
+                    t("kitchen.onWay", {
+                      station: stationLabel(
+                        id,
+                        stations.find((s) => s.id === id).label,
+                      ),
+                    }),
                   );
               }}
               onComplete={() => {
@@ -132,10 +140,65 @@ export default function Kitchen() {
                 setBusy(false);
                 lock.current = false;
                 setProgress(1);
-                setNotice("Task complete. Great work, chef.");
+                setNotice(t("kitchen.complete"));
               }}
             />
           </Stage>
+          {atCrate && (
+            <section
+              className="kitchen-pantry"
+              aria-label={t("kitchen.crateLabel")}
+            >
+              <div className="pantry-heading">
+                <b>{t("kitchen.crate")}</b>
+                <span>
+                  {t("kitchen.pickIngredients", {
+                    selected: run.selected.length,
+                    total: menu.ingredients.length,
+                  })}
+                </span>
+              </div>
+              <div className="ingredient-grid">
+                {Object.entries(foods).map(([id, food]) => (
+                  <button
+                    key={id}
+                    disabled={run.selected.includes(id)}
+                    className={run.selected.includes(id) ? "picked" : ""}
+                    onClick={() => chooseIngredient(id)}
+                  >
+                    <ModelImage asset={food.image} decorative />
+                    <span>
+                      {foodLabel(id, food.name)}{" "}
+                      {run.selected.includes(id) ? (
+                        <Check aria-hidden="true" />
+                      ) : (
+                        <Plus aria-hidden="true" />
+                      )}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <div className="pantry-confirm">
+                <span>
+                  <b>{t("kitchen.recipe")}</b>{" "}
+                  {menu.ingredients
+                    .map((id) => foodLabel(id, foods[id].name))
+                    .join(" + ")}
+                </span>
+                <Button
+                  disabled={run.selected.length !== menu.ingredients.length}
+                  onClick={inspect}
+                >
+                  {t("kitchen.ingredientsReady", {
+                    selected: run.selected.length,
+                    total: menu.ingredients.length,
+                  })}{" "}
+                  <ArrowRight aria-hidden="true" />
+                </Button>
+              </div>
+            </section>
+          )}
+
           <div className="station-buttons">
             {stations.map((s, i) => (
               <button
@@ -147,7 +210,7 @@ export default function Kitchen() {
                 onClick={() => visit(i)}
               >
                 <small>0{i + 1}</small>
-                {s.label}
+                {stationLabel(s.id, s.label)}
                 <b>
                   {stage > i ? (
                     <Check aria-hidden="true" />
@@ -161,7 +224,7 @@ export default function Kitchen() {
             ))}
           </div>
           <div className="scene-bottomline">
-            <span>WASD / ARROWS TO WALK · SELECT A STATION TO WORK</span>
+            <span>{t("kitchen.controls")}</span>
             <div className="mini-pad">
               {[
                 ["a", "left", ArrowLeft],
@@ -170,7 +233,7 @@ export default function Kitchen() {
                 ["d", "right", ArrowRight],
               ].map(([key, label, Icon]) => (
                 <button
-                  aria-label={`Move ${label}`}
+                  aria-label={t("kitchen.move", { direction: label })}
                   key={key}
                   {...holdKey(keys, key)}
                 >
@@ -181,70 +244,48 @@ export default function Kitchen() {
           </div>
         </div>
         <aside className="task-card modern-task">
-          <span className="eyebrow">TODAY’S ORDER · {menu.name}</span>
+          <span className="eyebrow">{t("kitchen.order")}</span>
+          <div className="recipe-preview">
+            <ModelImage asset={menu.image} decorative />
+            <div>
+              <b>{menuLabel(menu.id, menu.name)}</b>
+              <small>
+                {menu.ingredients
+                  .map((id) => foodLabel(id, foods[id].name))
+                  .join(" · ")}
+              </small>
+            </div>
+          </div>
           <h2>{titles[stage]}</h2>
           <p>
             {
               [
-                "Inspect the ingredient crate. A safe lunch starts with knowing what goes into it.",
-                "The fresh batch needs chopping. Select the prep station and let your chef get to work.",
-                "Cook the batch through. The hot line needs a few seconds to finish safely.",
-                "Bring the cooked meal to the service pass. Next stop: the packing line.",
-                "Four stations, one complete meal. Send the batch over to packing.",
+                t("kitchen.descriptions.0"),
+                t("kitchen.descriptions.1"),
+                t("kitchen.descriptions.2"),
+                t("kitchen.descriptions.3"),
+                t("kitchen.descriptions.4"),
               ][stage]
             }
           </p>
           <div className="order-ticket">
             {[
-              "Inspect ingredients",
-              "Chop the batch",
-              "Cook through",
-              "Plate the meals",
+              t("kitchen.orderInspect"),
+              t("kitchen.orderChop"),
+              t("kitchen.orderCook"),
+              t("kitchen.orderPlate"),
             ].map((text, i) => (
               <div key={text} className={stage > i ? "finished" : ""}>
                 <span>
                   {stage > i ? <Check aria-hidden="true" /> : `0${i + 1}`}
                 </span>
                 {text}
-                <b>{stage === i ? "NOW" : ""}</b>
+                <b>{stage === i ? t("kitchen.now") : ""}</b>
               </div>
             ))}
           </div>
           {atCrate ? (
-            <div>
-              <p>
-                <b>Recipe:</b>{" "}
-                {menu.ingredients.map((id) => foods[id].name).join(" + ")}
-              </p>
-              <div className="ingredient-grid">
-                {Object.entries(foods).map(([id, food]) => (
-                  <button
-                    key={id}
-                    disabled={run.selected.includes(id)}
-                    className={run.selected.includes(id) ? "picked" : ""}
-                    onClick={() => chooseIngredient(id)}
-                  >
-                    <ModelImage asset={food.image} decorative />
-                    <span>
-                      {food.name}{" "}
-                      {run.selected.includes(id) ? (
-                        <Check aria-hidden="true" />
-                      ) : (
-                        <Plus aria-hidden="true" />
-                      )}
-                    </span>
-                  </button>
-                ))}
-              </div>
-              <Button
-                variant="dark"
-                disabled={run.selected.length !== menu.ingredients.length}
-                onClick={inspect}
-              >
-                Ingredients ready · {run.selected.length}/
-                {menu.ingredients.length} <ArrowRight aria-hidden="true" />
-              </Button>
-            </div>
+            <p className="pantry-hint">{t("kitchen.pantryHint")}</p>
           ) : stage < 4 ? (
             <Button
               variant="dark"
@@ -254,9 +295,16 @@ export default function Kitchen() {
             >
               {busy
                 ? progress > 0
-                  ? `Working · ${Math.round(progress * 100)}%`
-                  : "Walking to station…"
-                : `Go to ${stations[stage].label.toLowerCase()}`}{" "}
+                  ? t("kitchen.working", {
+                      value: Math.round(progress * 100),
+                    })
+                  : t("kitchen.walking")
+                : t("kitchen.goTo", {
+                    station: stationLabel(
+                      stations[stage].id,
+                      stations[stage].label,
+                    ).toLowerCase(),
+                  })}{" "}
               <span>
                 <ArrowUpRight aria-hidden="true" />
               </span>
@@ -270,7 +318,7 @@ export default function Kitchen() {
                 go("/packing");
               }}
             >
-              Start packing{" "}
+              {t("kitchen.startPacking")}{" "}
               <span>
                 <ArrowUpRight aria-hidden="true" />
               </span>
@@ -279,7 +327,7 @@ export default function Kitchen() {
           <p className="game-notice" role="status">
             {notice}
           </p>
-          <div className="task-foot">GOOD FOOD TAKES A LITTLE CARE.</div>
+          <div className="task-foot">{t("kitchen.foot")}</div>
         </aside>
       </section>
     </Shell>

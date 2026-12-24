@@ -1860,3 +1860,26 @@ p {
   width: 100%;
   height: 100%;
 }
+
+.roulette-card.is-spinning .roulette-window h2 {
+  animation: school-name-roll 120ms ease-out;
+}
+.roulette-card.is-selected .roulette-window {
+  border-color: #58cc02;
+  background: #f2ffe8;
+}
+@keyframes school-name-roll {
+  from {
+    transform: translateY(-12px);
+    opacity: 0.35;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .roulette-card.is-spinning .roulette-window h2 {
+    animation: none;
+  }
+}

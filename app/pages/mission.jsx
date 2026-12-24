@@ -5,63 +5,65 @@ import Button from "../elements/button";
 import Roulette from "../components/game/roulette";
 import { useGame } from "../components/game-provider";
 import { menus, menuFor, runPath } from "../lib/game";
+import { useLocale } from "../components/locale-provider";
 export default function Mission() {
   const go = useNavigate();
   const { game, dispatch, ready } = useGame();
+  const { t, menuLabel } = useLocale();
   const active = game.run && game.run.phase !== "results";
+  const phaseLabel = {
+    kitchen: t("nav.cook"),
+    packing: t("nav.pack"),
+    delivery: t("nav.drive"),
+  }[game.run?.phase];
   return (
-    <Shell phase="MENU ROULETTE" step={1}>
+    <Shell phase={t("roulette.menuTitle")} step={1}>
       <section className="mission-layout">
         <div className="mission-copy">
-          <span className="eyebrow">A NEW DAY. A FRESH RECIPE.</span>
+          <span className="eyebrow">{t("mission.eyebrow")}</span>
           <h1>
-            What’s for
+            {t("mission.title")}
             <br />
-            <em>lunch?</em>
+            <em>{t("mission.titleAccent")}</em>
           </h1>
-          <p>
-            Spin for today’s menu. Find the right ingredients, cook your dish,
-            then follow its packing ticket. A school somewhere in the world is
-            waiting!
-          </p>
+          <p>{t("mission.description")}</p>
           {active && (
             <div className="resume-card">
-              <h2>Your lunch is waiting.</h2>
+              <h2>{t("mission.resumeTitle")}</h2>
               <p>
-                {menuFor(game.run).name} · Day {game.day} · {game.run.phase}
+                {menuLabel(game.run.menuId, menuFor(game.run).name)} ·{" "}
+                {t("mission.day", { day: game.day })} · {phaseLabel}
               </p>
               <Button onClick={() => go(runPath(game.run))}>
-                Resume adventure <ArrowRight aria-hidden="true" />
+                {t("mission.resumeButton")} <ArrowRight aria-hidden="true" />
               </Button>
             </div>
           )}
           <button className="back-link" onClick={() => go("/")}>
-            <ArrowLeft aria-hidden="true" /> back to base
+            <ArrowLeft aria-hidden="true" /> {t("mission.back")}
           </button>
         </div>
         {ready &&
           (active ? (
             <div className="task-card">
-              <h2>Finish today’s adventure.</h2>
-              <p>
-                Your menu and packing instructions are saved. Complete this
-                delivery or cancel it to spin again from the beginning.
-              </p>
+              <h2>{t("mission.finishTitle")}</h2>
+              <p>{t("mission.finishDescription")}</p>
               <Button onClick={() => go(runPath(game.run))}>
-                Continue {game.run.phase} <ArrowRight aria-hidden="true" />
+                {t("mission.continue", { phase: phaseLabel })}{" "}
+                <ArrowRight aria-hidden="true" />
               </Button>
               <Button
                 variant="soft"
                 className="mission-cancel"
                 onClick={() => dispatch({ type: "CANCEL" })}
               >
-                <RotateCcw aria-hidden="true" /> Cancel & start over
+                <RotateCcw aria-hidden="true" /> {t("mission.cancel")}
               </Button>
             </div>
           ) : (
             <Roulette
               items={menus}
-              title="TODAY’S MENU ROULETTE"
+              title={t("roulette.menuTitle")}
               onPick={(menu) => {
                 dispatch({ type: "NEW", menuId: menu.id });
                 go("/kitchen");
