@@ -18,18 +18,9 @@ import LocaleProvider from "./components/locale-provider";
 import { useLocale } from "./components/locale-provider";
 import { brandStyles } from "./configs/brand";
 import { icons } from "./configs/images";
+import { gameMeta } from "./configs/seo";
 
-export function meta() {
-  return [
-    { title: "MBG Adventure — petualangan makan siang" },
-    {
-      name: "description",
-      content:
-        "Satu sekolah. Seratus makanan. Petualangan pengantaran makan siang yang penuh kejutan.",
-    },
-    { name: "theme-color", content: "#ffffff" },
-  ];
-}
+export const meta = gameMeta;
 
 export function Layout({ children }) {
   return (

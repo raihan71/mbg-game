@@ -11,6 +11,12 @@ pnpm start
 
 `pnpm start` serves the production build using the React Router Node server. Deploy both `build/client` and `build/server`; this app requires a Node runtime. `PORT` and `HOST` configure the server.
 
+## Search and social previews
+
+Set `VITE_SITE_URL` to the public HTTPS origin before building (for example, `VITE_SITE_URL=https://your-domain.example pnpm build`). The value is public and embedded at build time. Rebuild after changing domains. Without it, canonical and `og:url` tags are omitted and the social image uses a relative path; configure it for reliable production sharing.
+
+`app/configs/seo.js` supplies Indonesian titles, descriptions, canonical URLs, Open Graph metadata, and X large-image cards. The landing page is indexable; progress-dependent gameplay routes use `noindex, follow`. The shared image is `public/social-preview.png`; its generation prompt is recorded in `docs/social-preview.md`. Validate public crawler previews after deployment.
+
 ## Structure
 
 - `app/root.jsx`: HTML document, metadata, outlet, and error boundary.
